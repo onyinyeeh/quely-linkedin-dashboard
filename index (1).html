@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quely Content Performance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f9f9f8;color:#1a1a1a;min-height:100vh;}
+.app{max-width:900px;margin:0 auto;padding:2rem 1.5rem;}
+.hdr{margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid #e5e5e2;}
+.hdr h1{font-size:22px;font-weight:600;margin-bottom:4px;}
+.hdr p{font-size:13px;color:#888;}
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:2rem;}
+.mc{background:#fff;border:1px solid #e5e5e2;border-radius:10px;padding:16px;}
+.mc .lbl{font-size:11px;color:#888;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em;}
+.mc .val{font-size:24px;font-weight:600;color:#1a1a1a;}
+.mc .sub{font-size:11px;color:#aaa;margin-top:2px;}
+.sec{margin-bottom:2rem;}
+.sec-t{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.06em;margin-bottom:12px;}
+.chart-wrap{position:relative;width:100%;background:#fff;border:1px solid #e5e5e2;border-radius:10px;padding:16px;}
+.fmt-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;}
+.fmt-lbl{font-size:13px;color:#1a1a1a;width:130px;flex-shrink:0;}
+.fmt-bw{flex:1;height:7px;background:#f0f0ee;border-radius:4px;overflow:hidden;}
+.fmt-b{height:7px;border-radius:4px;}
+.fmt-v{font-size:12px;color:#888;width:65px;text-align:right;}
+.tg{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;}
+.tc{background:#fff;border:1px solid #e5e5e2;border-radius:10px;padding:14px;}
+.tc .tn{font-size:13px;font-weight:600;color:#1a1a1a;margin-bottom:5px;}
+.tc .ts{font-size:11px;color:#888;line-height:1.7;}
+.tc .tb{height:3px;border-radius:2px;margin-top:10px;background:#f0f0ee;}
+.tc .tf{height:3px;border-radius:2px;}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.tab{font-size:12px;padding:6px 18px;border-radius:20px;border:1px solid #3266ad;cursor:pointer;background:transparent;color:#3266ad;font-family:inherit;}
+.tab:hover{background:#eef2fb;}
+.pt-wrap{background:#fff;border:1px solid #e5e5e2;border-radius:10px;overflow:hidden;}
+.pt{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;}
+.pt thead{background:#fafaf9;}
+.pt th{text-align:left;padding:10px 14px;font-size:11px;font-weight:600;color:#888;border-bottom:1px solid #e5e5e2;text-transform:uppercase;letter-spacing:.04em;}
+.pt td{padding:11px 14px;border-bottom:1px solid #f0f0ee;vertical-align:middle;color:#1a1a1a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pt tr:last-child td{border-bottom:none;}
+.pt tbody tr:hover td{background:#fafaf9;}
+.badge{display:inline-block;font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500;}
+.bh{background:#EAF3DE;color:#27500A;}
+.bm{background:#FAEEDA;color:#633806;}
+.bl{background:#FCEBEB;color:#791F1F;}
+.bn{background:#f0f0ee;color:#888;}
+.rank{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:600;flex-shrink:0;}
+.r0{background:#FAEEDA;color:#633806;}
+.r1{background:#f0f0ee;color:#5F5E5A;}
+.r2{background:#EAF3DE;color:#3B6D11;}
+.rn{background:#f5f5f3;color:#aaa;}
+.add-btn{display:flex;align-items:center;gap:8px;padding:12px 16px;border:1.5px dashed #ccc;border-radius:10px;cursor:pointer;font-size:13px;color:#888;background:transparent;width:100%;margin-bottom:1rem;font-family:inherit;}
+.add-btn:hover{background:#fafaf9;border-color:#3266ad;color:#3266ad;}
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.cmp-card{background:#fff;border:1px solid #e5e5e2;border-radius:10px;padding:16px;}
+.cmp-card .clbl{font-size:11px;font-weight:600;color:#888;margin-bottom:12px;text-transform:uppercase;letter-spacing:.04em;}
+.cmp-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #f5f5f3;}
+.cmp-row:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.cmp-row .cm{font-size:12px;color:#888;}
+.cmp-row .cv{font-size:13px;font-weight:600;color:#1a1a1a;}
+.delta{font-size:11px;padding:2px 7px;border-radius:10px;margin-left:6px;}
+.dpos{background:#EAF3DE;color:#27500A;}
+.dneg{background:#FCEBEB;color:#791F1F;}
+.period-sel{display:flex;align-items:center;gap:10px;margin-bottom:1rem;flex-wrap:wrap;}
+.period-sel label{font-size:12px;color:#888;}
+.period-sel select{font-size:12px;padding:6px 12px;border-radius:8px;border:1px solid #e5e5e2;background:#fff;color:#1a1a1a;font-family:inherit;}
+.no-data{font-size:13px;color:#aaa;padding:2rem;text-align:center;background:#fff;border:1px solid #e5e5e2;border-radius:10px;}
+.upload-area{background:#fff;border:1.5px dashed #e5e5e2;border-radius:10px;padding:2rem;text-align:center;cursor:pointer;transition:all .2s;}
+.upload-area:hover{border-color:#3266ad;background:#f7f9ff;}
+.upload-area h3{font-size:15px;font-weight:600;color:#1a1a1a;margin-bottom:6px;}
+.upload-area p{font-size:13px;color:#888;}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:#fff;border-radius:14px;padding:2rem;width:90%;max-width:480px;}
+.modal h2{font-size:18px;font-weight:600;margin-bottom:6px;}
+.modal p{font-size:13px;color:#888;margin-bottom:1.5rem;}
+.modal input,.modal select,.modal textarea{width:100%;padding:9px 12px;border:1px solid #e5e5e2;border-radius:8px;font-size:13px;font-family:inherit;margin-bottom:12px;}
+.modal textarea{height:80px;resize:vertical;}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;}
+.btn{padding:8px 20px;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;border:none;}
+.btn-primary{background:#3266ad;color:#fff;}
+.btn-primary:hover{background:#2a579a;}
+.btn-secondary{background:#f0f0ee;color:#1a1a1a;}
+.btn-secondary:hover{background:#e5e5e2;}
+.period-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;background:#eef2fb;color:#3266ad;border-radius:20px;font-size:12px;font-weight:500;margin-right:6px;margin-bottom:6px;}
+.period-tag button{background:none;border:none;cursor:pointer;color:#3266ad;font-size:14px;line-height:1;padding:0;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hdr">
+    <h1>Quely content performance</h1>
+    <p id="hdr-sub">Q2 2026 · 13 posts · LinkedIn organic</p>
+  </div>
+
+  <div class="mg" id="metricGrid"></div>
+
+  <div class="sec">
+    <div class="sec-t">Impressions by post</div>
+    <div class="chart-wrap" style="height:300px;"><canvas id="impChart" role="img" aria-label="Impressions per post."></canvas></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Engagement rate by post</div>
+    <div class="chart-wrap" style="height:300px;"><canvas id="engChart" role="img" aria-label="Engagement rate per post."></canvas></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Format performance</div>
+    <div id="fmtView"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Messaging themes</div>
+    <div class="tg" id="themeGrid"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">All posts</div>
+    <div class="tabs" id="sortTabs">
+      <button class="tab" data-sort="imp">Impressions</button>
+      <button class="tab" data-sort="eng">Engagement rate</button>
+      <button class="tab" data-sort="react">Reactions</button>
+      <button class="tab" data-sort="reposts">Reposts</button>
+    </div>
+    <div class="pt-wrap">
+      <table class="pt">
+        <colgroup><col style="width:37%"><col style="width:13%"><col style="width:11%"><col style="width:11%"><col style="width:9%"><col style="width:9%"><col style="width:10%"></colgroup>
+        <thead>
+          <tr>
+            <th>Post</th><th>Format</th><th>Impressions</th><th>Eng. rate</th><th>Reactions</th><th>Reposts</th><th>Performance</th>
+          </tr>
+        </thead>
+        <tbody id="postBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-t">Period comparison</div>
+    <div id="periodTags" style="margin-bottom:1rem;"></div>
+    <div class="upload-area" onclick="document.getElementById('addModal').classList.add('show')">
+      <h3>+ Add new period</h3>
+      <p>Add next month's data to compare performance across periods</p>
+    </div>
+    <div id="cmpSection" style="margin-top:1rem;"></div>
+  </div>
+</div>
+
+<!-- Add period modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <h2>Add new period</h2>
+    <p>Enter a label and paste your post data below (one post per line: title, impressions, eng.rate, reactions, reposts, format, theme)</p>
+    <input type="text" id="newPeriodLabel" placeholder="e.g. Q3 2026 or July 2026">
+    <textarea id="newPeriodData" placeholder="Post title | impressions | eng% | reactions | reposts | format | theme&#10;e.g. Why teams lose context | 150 | 25.3 | 5 | 2 | Carousel | Context loss"></textarea>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="document.getElementById('addModal').classList.remove('show')">Cancel</button>
+      <button class="btn btn-primary" onclick="addPeriod()">Add period</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ALL_DATA = {
+  "Q2 2026": [
+    {id:1,title:"We've spent a lot of time thinking about a problem we don't discuss enough: context fragmentation",format:"Carousel",theme:"Context loss",imp:59,eng:42.4,reactions:1,comments:0,reposts:2},
+    {id:2,title:"One problem that affects many engineering teams is context loss",format:"Carousel",theme:"Context loss",imp:123,eng:31.7,reactions:2,comments:0,reposts:1},
+    {id:3,title:"Most sprint planning issues start before the meeting",format:"Carousel",theme:"Sprint planning",imp:111,eng:18.9,reactions:1,comments:0,reposts:1},
+    {id:4,title:"Why your retros don't drive the outcome you want",format:"Newsletter",theme:"Retrospectives",imp:111,eng:10.2,reactions:3,comments:0,reposts:0},
+    {id:5,title:"We've been turning those little pesky annoyances we all face daily into comics",format:"Comic carousel",theme:"Context loss",imp:60,eng:33.3,reactions:3,comments:1,reposts:0},
+    {id:6,title:"It's the last Friday of April, and a good time to share all the amazing stuff we built in Q1",format:"Video",theme:"Product update",imp:58,eng:8.6,reactions:2,comments:1,reposts:0},
+    {id:7,title:"Have you ever felt that you're your team's bottleneck?",format:"Animation",theme:"Context loss",imp:331,eng:4.2,reactions:6,comments:1,reposts:2},
+    {id:8,title:"If you spend any time on subreddits like r/ExperiencedDevs, you'll notice a pattern",format:"Carousel",theme:"Agile ceremonies",imp:87,eng:19.5,reactions:0,comments:0,reposts:0},
+    {id:9,title:"Standups surface blockers, expose dependencies, and give your team a chance to notice anything",format:"Image",theme:"Agile ceremonies",imp:67,eng:9.0,reactions:1,comments:0,reposts:0},
+    {id:10,title:"Why do sprint plans fall apart?",format:"Comic (image)",theme:"Sprint planning",imp:39,eng:7.7,reactions:0,comments:0,reposts:0},
+    {id:11,title:"What happens to the decisions your team makes during a ceremony?",format:"Carousel",theme:"Context loss",imp:22,eng:27.3,reactions:0,comments:0,reposts:0},
+    {id:12,title:"There's a conversation happening in engineering teams right now that nobody wants to have",format:"Newsletter",theme:"Sprint planning",imp:61,eng:3.3,reactions:2,comments:0,reposts:0},
+    {id:13,title:"We've got news: you can now bring in GitHub Issues and Azure DevOps into a Quely session",format:"Animation",theme:"Product update",imp:139,eng:21.6,reactions:8,comments:0,reposts:4},
+  ]
+};
+
+const themeColors={"Context loss":"#3266ad","Sprint planning":"#1D9E75","Agile ceremonies":"#BA7517","Retrospectives":"#D4537E","Product update":"#534AB7"};
+const fmtColors={"Carousel":"#3266ad","Newsletter":"#D4537E","Comic carousel":"#1D9E75","Video":"#BA7517","Animation":"#534AB7","Image":"#888780","Comic (image)":"#0F6E56"};
+
+let currentSort="imp";
+let currentPeriod="Q2 2026";
+let impChart,engChart;
+
+function getPosts(){return ALL_DATA[currentPeriod]||[];}
+function avg(arr){return arr.length?arr.reduce((a,b)=>a+b,0)/arr.length:0;}
+
+function setActiveTab(sort){
+  document.querySelectorAll('#sortTabs .tab').forEach(t=>{
+    t.style.background='transparent';t.style.color='#3266ad';t.style.fontWeight='400';
+  });
+  const a=document.querySelector(`#sortTabs .tab[data-sort="${sort}"]`);
+  if(a){a.style.background='#3266ad';a.style.color='#fff';a.style.fontWeight='500';}
+}
+
+function renderMetrics(){
+  const posts=getPosts();
+  const ti=posts.reduce((a,p)=>a+p.imp,0);
+  const ea=posts.map(p=>p.eng).filter(v=>v!==null);
+  const ae=avg(ea).toFixed(1);
+  const tr=posts.reduce((a,p)=>a+(p.reactions||0),0);
+  const trp=posts.reduce((a,p)=>a+(p.reposts||0),0);
+  const best=[...posts].filter(p=>p.eng!==null).sort((a,b)=>b.eng-a.eng)[0];
+  document.getElementById('hdr-sub').textContent=`${currentPeriod} · ${posts.length} posts · LinkedIn organic`;
+  document.getElementById('metricGrid').innerHTML=`
+    <div class="mc"><div class="lbl">Total impressions</div><div class="val">${ti.toLocaleString()}</div><div class="sub">${posts.length} posts</div></div>
+    <div class="mc"><div class="lbl">Avg eng. rate</div><div class="val">${ae}%</div><div class="sub">organic</div></div>
+    <div class="mc"><div class="lbl">Total reactions</div><div class="val">${tr}</div><div class="sub">all posts</div></div>
+    <div class="mc"><div class="lbl">Total reposts</div><div class="val">${trp}</div><div class="sub">organic reach</div></div>
+    <div class="mc"><div class="lbl">Best eng. rate</div><div class="val">${best?best.eng+'%':'—'}</div><div class="sub">${best?best.title.split(' ').slice(0,4).join(' ')+'…':''}</div></div>`;
+}
+
+function renderCharts(){
+  const posts=getPosts();
+  const gc='rgba(0,0,0,.05)';const tc='#999';
+  const labels=posts.map(p=>p.title.split(' ').slice(0,3).join(' ')+'…');
+  if(impChart)impChart.destroy();
+  if(engChart)engChart.destroy();
+  impChart=new Chart(document.getElementById('impChart'),{type:'bar',
+    data:{labels,datasets:[{label:'Impressions',data:posts.map(p=>p.imp),backgroundColor:'#3266ad',borderRadius:4,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>posts[i[0].dataIndex].title}}},
+      scales:{x:{grid:{color:gc},ticks:{color:tc,autoSkip:false,maxRotation:45,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc}}}}});
+  engChart=new Chart(document.getElementById('engChart'),{type:'bar',
+    data:{labels,datasets:[{label:'Eng. rate %',data:posts.map(p=>p.eng),
+      backgroundColor:posts.map(p=>p.eng===null?'#eee':p.eng>=20?'#1D9E75':p.eng>=10?'#BA7517':'#E24B4A'),
+      borderRadius:4,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>posts[i[0].dataIndex].title,label:i=>i.raw!==null?i.raw+'%':'N/A'}}},
+      scales:{x:{grid:{color:gc},ticks:{color:tc,autoSkip:false,maxRotation:45,font:{size:10}}},y:{grid:{color:gc},ticks:{color:tc,callback:v=>v+'%'}}}}});
+}
+
+function renderFormats(){
+  const posts=getPosts(),formats={};
+  posts.forEach(p=>{
+    if(!formats[p.format])formats[p.format]={imp:0,eng:[],count:0};
+    formats[p.format].imp+=p.imp;formats[p.format].count++;
+    if(p.eng!==null)formats[p.format].eng.push(p.eng);
+  });
+  const maxF=Math.max(...Object.values(formats).map(f=>f.imp));
+  document.getElementById('fmtView').innerHTML=Object.entries(formats).sort((a,b)=>b[1].imp-a[1].imp).map(([name,data])=>{
+    const ae=data.eng.length?avg(data.eng).toFixed(1)+'%':'N/A';
+    const pct=Math.round((data.imp/maxF)*100);
+    return `<div class="fmt-row"><span class="fmt-lbl">${name}</span>
+      <div class="fmt-bw"><div class="fmt-b" style="width:${pct}%;background:${fmtColors[name]||'#888'}"></div></div>
+      <span class="fmt-v">${data.imp} impr.</span>
+      <span class="fmt-v" style="color:#aaa;">${ae} eng.</span></div>`;
+  }).join('');
+}
+
+function renderThemes(){
+  const posts=getPosts(),themes={};
+  posts.forEach(p=>{
+    if(!themes[p.theme])themes[p.theme]={imp:0,eng:[],count:0};
+    themes[p.theme].imp+=p.imp;themes[p.theme].count++;
+    if(p.eng!==null)themes[p.theme].eng.push(p.eng);
+  });
+  const maxT=Math.max(...Object.values(themes).map(t=>t.imp));
+  document.getElementById('themeGrid').innerHTML=Object.entries(themes).sort((a,b)=>b[1].imp-a[1].imp).map(([name,data])=>{
+    const ae=data.eng.length?avg(data.eng).toFixed(1)+'%':'N/A';
+    const pct=Math.round((data.imp/maxT)*100);
+    return `<div class="tc"><div class="tn">${name}</div>
+      <div class="ts">${data.count} posts · ${data.imp} impr.<br>Avg eng. rate: ${ae}</div>
+      <div class="tb"><div class="tf" style="width:${pct}%;background:${themeColors[name]||'#888'}"></div></div></div>`;
+  }).join('');
+}
+
+function getBadge(eng){
+  if(eng===null)return '<span class="badge bn">N/A</span>';
+  if(eng>=20)return '<span class="badge bh">High</span>';
+  if(eng>=10)return '<span class="badge bm">Mid</span>';
+  return '<span class="badge bl">Low</span>';
+}
+
+function renderTable(){
+  const rc=i=>i===0?'r0':i===1?'r1':i===2?'r2':'rn';
+  const sorted=[...getPosts()].sort((a,b)=>{
+    if(currentSort==='imp')return b.imp-a.imp;
+    if(currentSort==='eng')return(b.eng??-1)-(a.eng??-1);
+    if(currentSort==='react')return(b.reactions??-1)-(a.reactions??-1);
+    if(currentSort==='reposts')return(b.reposts??-1)-(a.reposts??-1);
+    return 0;
+  });
+  document.getElementById('postBody').innerHTML=sorted.map((p,i)=>`<tr>
+    <td title="${p.title}" style="display:flex;align-items:center;gap:8px;">
+      <span class="rank ${rc(i)}">${i+1}</span>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.title}</span>
+    </td>
+    <td><span style="font-size:11px;padding:2px 8px;border-radius:20px;background:#f0f0ee;color:#666;">${p.format}</span></td>
+    <td style="font-weight:600;">${p.imp}</td>
+    <td>${p.eng!==null?'<span style="font-weight:600;">'+p.eng+'%</span>':'—'}</td>
+    <td>${p.reactions!==null?p.reactions:'—'}</td>
+    <td>${p.reposts!==null?p.reposts:'—'}</td>
+    <td>${getBadge(p.eng)}</td>
+  </tr>`).join('');
+}
+
+function renderPeriodTags(){
+  const periods=Object.keys(ALL_DATA);
+  document.getElementById('periodTags').innerHTML=periods.map(p=>`
+    <span class="period-tag" onclick="switchPeriod('${p}')" style="cursor:pointer;${p===currentPeriod?'background:#3266ad;color:#fff':''}">
+      ${p}${periods.length>1&&p!=='Q2 2026'?`<button onclick="event.stopPropagation();removePeriod('${p}')">×</button>`:''}
+    </span>`).join('');
+}
+
+function switchPeriod(p){currentPeriod=p;renderAll();}
+
+function removePeriod(p){
+  if(p==='Q2 2026')return;
+  delete ALL_DATA[p];
+  if(currentPeriod===p)currentPeriod='Q2 2026';
+  renderAll();
+}
+
+function renderComparison(){
+  const periods=Object.keys(ALL_DATA);
+  const cmp=document.getElementById('cmpSection');
+  if(periods.length<2){
+    cmp.innerHTML='<div class="no-data">Add a second period above to unlock comparison</div>';return;
+  }
+  const hasSel=document.getElementById('pA');
+  const pA=hasSel?hasSel.value:periods[0];
+  const pB=hasSel?document.getElementById('pB').value:periods[1];
+  cmp.innerHTML=`<div class="period-sel">
+    <label>Compare</label>
+    <select id="pA" onchange="renderCmpTable()">${periods.map(p=>`<option ${p===pA?'selected':''}>${p}</option>`).join('')}</select>
+    <label>vs</label>
+    <select id="pB" onchange="renderCmpTable()">${periods.map(p=>`<option ${p===pB?'selected':''}>${p}</option>`).join('')}</select>
+  </div><div id="cmpTable"></div>`;
+  renderCmpTable();
+}
+
+function renderCmpTable(){
+  const pA=document.getElementById('pA')?.value,pB=document.getElementById('pB')?.value;
+  if(!pA||!pB||pA===pB){document.getElementById('cmpTable').innerHTML='<div class="no-data">Select two different periods</div>';return;}
+  const dA=ALL_DATA[pA]||[],dB=ALL_DATA[pB]||[];
+  const sm=(arr,k)=>arr.reduce((a,p)=>a+(p[k]||0),0);
+  const am=(arr,k)=>{const v=arr.filter(p=>p[k]!==null).map(p=>p[k]);return v.length?avg(v):null;};
+  const delta=(a,b,pct)=>{if(a===null||b===null)return '';const d=parseFloat(a)-parseFloat(b);const s=d>=0?'+':'';return `<span class="delta ${d>0?'dpos':'dneg'}">${s}${pct?d.toFixed(1)+'%':d}</span>`;};
+  const metrics=[
+    {label:'Posts',a:dA.length,b:dB.length,pct:false},
+    {label:'Total impressions',a:sm(dA,'imp'),b:sm(dB,'imp'),pct:false},
+    {label:'Avg engagement rate',a:am(dA,'eng')?.toFixed(1),b:am(dB,'eng')?.toFixed(1),pct:true},
+    {label:'Total reactions',a:sm(dA,'reactions'),b:sm(dB,'reactions'),pct:false},
+    {label:'Total reposts',a:sm(dA,'reposts'),b:sm(dB,'reposts'),pct:false},
+  ];
+  document.getElementById('cmpTable').innerHTML=`<div class="cmp-grid">
+    <div class="cmp-card"><div class="clbl">${pA}</div>${metrics.map(m=>`<div class="cmp-row"><span class="cm">${m.label}</span><span class="cv">${m.a!==null?m.a+(m.pct?'%':''):0} ${delta(m.a,m.b,m.pct)}</span></div>`).join('')}</div>
+    <div class="cmp-card"><div class="clbl">${pB}</div>${metrics.map(m=>`<div class="cmp-row"><span class="cm">${m.label}</span><span class="cv">${m.b!==null?m.b+(m.pct?'%':''):0}</span></div>`).join('')}</div>
+  </div>`;
+}
+
+function addPeriod(){
+  const label=document.getElementById('newPeriodLabel').value.trim();
+  const raw=document.getElementById('newPeriodData').value.trim();
+  if(!label||!raw){alert('Please fill in both the period label and post data.');return;}
+  const lines=raw.split('\n').filter(l=>l.trim());
+  const posts=lines.map((line,i)=>{
+    const parts=line.split('|').map(s=>s.trim());
+    return {
+      id:i+1,title:parts[0]||'Untitled post',
+      imp:parseFloat(parts[1])||0,eng:parseFloat(parts[2])||null,
+      reactions:parseInt(parts[3])||0,reposts:parseInt(parts[4])||0,
+      format:parts[5]||'Unknown',theme:parts[6]||'Other',comments:0
+    };
+  });
+  ALL_DATA[label]=posts;
+  currentPeriod=label;
+  document.getElementById('newPeriodLabel').value='';
+  document.getElementById('newPeriodData').value='';
+  document.getElementById('addModal').classList.remove('show');
+  renderAll();
+}
+
+document.getElementById('sortTabs').addEventListener('click',function(e){
+  const btn=e.target.closest('.tab');
+  if(!btn)return;
+  currentSort=btn.dataset.sort;
+  setActiveTab(currentSort);
+  renderTable();
+});
+
+document.getElementById('addModal').addEventListener('click',function(e){
+  if(e.target===this)this.classList.remove('show');
+});
+
+function renderAll(){
+  renderMetrics();renderCharts();renderFormats();renderThemes();
+  setActiveTab(currentSort);renderTable();renderPeriodTags();renderComparison();
+}
+
+renderAll();
+</script>
+</body>
+</html>
